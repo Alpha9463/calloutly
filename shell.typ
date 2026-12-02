@@ -11,9 +11,10 @@
 /// Wrapping the result in another baseline-shifted box compounds the offset and
 /// drops the icon below the text, so callers pass this straight into `text`.
 /// Pass `baseline: 0pt` when the icon is centred in a box of its own instead of
-/// sitting on a line of text, and `size` to scale it against that box.
-#let svg-icon(svg, color, baseline: 0.15em, size: 1em) = box(
-  image(bytes(svg.replace("currentColor", color.to-hex())), height: size),
+/// sitting on a line of text, and `size` to scale it against that box. A
+/// `width` caps it too: the icon is scaled down to fit inside `width` x `size`.
+#let svg-icon(svg, color, baseline: 0.15em, size: 1em, width: auto) = box(
+  image(bytes(svg.replace("currentColor", color.to-hex())), height: size, width: width, fit: "contain"),
   baseline: baseline,
 )
 
@@ -36,6 +37,8 @@
 ///   is the tint of the whole block.
 /// - border (color): colour of the non-accent borders.
 /// - border-width (length): thickness of the non-accent borders.
+/// - tile-fill (color, auto): the "edstem" icon tile; `auto` uses `accent`.
+/// - tile-stroke (stroke, none): outline of the "edstem" icon tile.
 #let shell(
   style,
   accent,
@@ -48,6 +51,8 @@
   body-fill: none,
   border: rgb("#dee2e6"),
   border-width: 1pt,
+  tile-fill: auto,
+  tile-stroke: none,
 ) = {
   if style == "quarto" {
     block(
@@ -118,7 +123,13 @@
             top + left,
             dx: dx,
             dy: drop - inset-y,
-            box(width: tile, height: tile, fill: accent, align(center + horizon, icon)),
+            box(
+              width: tile,
+              height: tile,
+              fill: if tile-fill == auto { accent } else { tile-fill },
+              stroke: tile-stroke,
+              align(center + horizon, icon),
+            ),
           )
           if title != none {
             block(sticky: true, text(..title-style, title))

@@ -1,7 +1,7 @@
 // --- Code Icons (SVGs) ---
 #let _code-icons = (
   // Bootstrap Icons: code-slash (neutral)
-  default: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#6e7781" viewBox="0 0 16 16"><path d="M10.478 1.647a.5.5 0 1 0-.956-.294l-4 13a.5.5 0 0 0 .956.294zM4.854 4.146a.5.5 0 0 1 0 .708L1.707 8l3.147 3.146a.5.5 0 0 1-.708.708l-3.5-3.5a.5.5 0 0 1 0-.708l3.5-3.5a.5.5 0 0 1 .708 0m6.292 0a.5.5 0 0 0 0 .708L14.293 8l-3.147 3.146a.5.5 0 0 0 .708.708l3.5-3.5a.5.5 0 0 0 0-.708l-3.5-3.5a.5.5 0 0 0-.708 0"/></svg>`,
+  default: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M10.478 1.647a.5.5 0 1 0-.956-.294l-4 13a.5.5 0 0 0 .956.294zM4.854 4.146a.5.5 0 0 1 0 .708L1.707 8l3.147 3.146a.5.5 0 0 1-.708.708l-3.5-3.5a.5.5 0 0 1 0-.708l3.5-3.5a.5.5 0 0 1 .708 0m6.292 0a.5.5 0 0 0 0 .708L14.293 8l-3.147 3.146a.5.5 0 0 0 .708.708l3.5-3.5a.5.5 0 0 0 0-.708l-3.5-3.5a.5.5 0 0 0-.708 0"/></svg>`,
 
   // Python — blue #3776AB body, yellow #FFD343 snake highlight
   python: `<svg width="800px" height="800px" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -530,10 +530,11 @@
 
 #let _lang-title(lang) = _lang-titles.at(lower(lang), default: lang)
 
-#let _get-code-icon(lang, color, baseline: 0.15em) = svg-icon(
+#let _get-code-icon(lang, color, baseline: 0.15em, width: auto) = svg-icon(
   _code-icons.at(_icon-key(lang), default: _code-icons.default).text,
   color,
   baseline: baseline,
+  width: width,
 )
 
 // --- Palette ---
@@ -550,6 +551,7 @@
   accent: _code-accent,
   title: rgb("#3a4149"), // header text: dark slate, readable but calm
   gutter: rgb("#9aa1a9"), // line numbers: muted
+  icon: rgb("#6e7781"), // the neutral fallback icon
 )
 
 // --- Line numbers ---
@@ -620,10 +622,14 @@
     let lang = if it.lang != none { it.lang } else { "default" }
     let title = if it.lang != none { _lang-title(it.lang) } else { "Code" }
     let tiled = style == "edstem"
+    // Only the neutral fallback icon is tinted; language icons keep their brand
+    // colours, which is why the edstem tile is white rather than the grey accent.
+    // On the tile, wide logos (Typst's wordmark) shrink to fit its width.
     let icon = _get-code-icon(
       lang,
-      if tiled { white } else { p.accent },
+      p.icon,
       baseline: if tiled { 0pt } else { 0.15em },
+      width: if tiled { 1.4em } else { auto },
     )
     let code = if line-numbers { _with-line-numbers(it, p.gutter) } else { it }
 
@@ -647,6 +653,8 @@
       body-fill: p.bg,
       border: p.border,
       border-width: 0.75pt,
+      tile-fill: white,
+      tile-stroke: 0.75pt + p.border,
     )
   }
   #body
