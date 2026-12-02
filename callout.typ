@@ -192,9 +192,9 @@
 /// The callout is wrapped in a `figure` so that it can be counted and
 /// referenced. The visible body is pre-rendered, so a callout still looks right
 /// when the document has no `callout-style` show rule; the arguments are stashed
-/// in the supplement as `metadata` so that `callout-style` can re-render it with
-/// a different style or a numbered title. Content inside `metadata` is inert --
-/// it is never laid out -- so labels and counters in the body fire exactly once.
+/// alongside it as `metadata` so that `callout-style` can re-render it with a
+/// different style or a numbered title. Content inside `metadata` is inert --
+/// its value is never laid out -- so labels and counters in the body fire once.
 ///
 /// - type (string): The category of the callout (e.g. \"note\", \"tip\", \"warning\", \"important\", \"caution\").
 /// - style (string, auto): The visual style for this block (e.g. \"simple\", \"quarto\", \"github\", \"edstem\"). If auto, follows any `callout-style` show rule in scope, else the package default.
@@ -212,59 +212,47 @@
 ) = {
   figure(
     kind: "callout-" + type,
-    // Set on the figure itself rather than by a show-set rule, so the counter
-    // always steps and nothing leaks into figures nested in the body.
-    numbering: "1",
-    supplement: metadata((
-      style: style,
-      title: title,
-      color: color,
-      icon: icon,
-      body: body,
-    )),
+    // No supplement, and a numbering that prints the type's name: Typst's own
+    // `@label` is then just "Note", matching the unnumbered header, so references
+    // read right without a show rule. `callout-style` formats them itself.
+    // Being set on the figure itself, neither leaks into figures in the body,
+    // and the counter always steps.
+    supplement: none,
+    numbering: (..) => resolve-title(type, auto),
     caption: none,
     placement: none,
     outlined: false,
-    render-callout(
-      type: type,
-      style: resolve-render-style(style, auto),
-      title: title,
-      color: color,
-      icon: icon,
-      body,
-    ),
+    {
+      metadata((
+        style: style,
+        title: title,
+        color: color,
+        icon: icon,
+        body: body,
+      ))
+      render-callout(
+        type: type,
+        style: resolve-render-style(style, auto),
+        title: title,
+        color: color,
+        icon: icon,
+        body,
+      )
+    },
   )
 }
 
-#let resolve-callout-options(supplement) = {
-  // `body: none` marks "not one of our figures"; callers then fall back to `it.body`.
-  let fallback = (style: auto, title: auto, color: auto, icon: auto, body: none)
-  if supplement == none or type(supplement) != content { return fallback }
-  if supplement.func() != metadata or type(supplement.value) != dictionary {
-    return fallback
-  }
-
-  let v = supplement.value
-  (
-    style: v.at("style", default: fallback.style),
-    title: v.at("title", default: fallback.title),
-    color: v.at("color", default: fallback.color),
-    icon: v.at("icon", default: fallback.icon),
-    body: v.at("body", default: fallback.body),
-  )
+// The arguments `callout` stashed in the figure body, or defaults for a callout
+// figure built by hand.
+#let resolve-callout-options(it) = {
+  let first = if it.body.has("children") and it.body.children.len() > 0 { it.body.children.first() } else { it.body }
+  let stashed = if first.func() == metadata and type(first.value) == dictionary { first.value } else { (:) }
+  (style: auto, title: auto, color: auto, icon: auto, body: it.body) + stashed
 }
 
-#let resolve-style(supplement) = resolve-callout-options(supplement).style
+#let callout-ref-title(kind) = resolve-title(kind.slice("callout-".len()), auto)
 
-#let callout-ref-title(kind) = {
-  let type = kind.slice("callout-".len())
-  if type in callout-types { return resolve-title(type, auto) }
-  return "Callout"
-}
-
-#let is-callout-kind(kind) = {
-  type(kind) == str and kind.starts-with("callout-") and kind.slice("callout-".len()) in callout-types
-}
+#let is-callout-kind(kind) = type(kind) == str and kind.starts-with("callout-")
 
 #let callout-header(type, title, kind, numbering-rule, loc) = {
   if numbering-rule == none { return title }
@@ -277,11 +265,10 @@
 }
 
 #let render-callout-figure(it, type, forced-style: auto, numbering-rule: none) = {
-  let opts = resolve-callout-options(it.supplement)
+  let opts = resolve-callout-options(it)
   let style = resolve-render-style(opts.style, forced-style)
   let title = callout-header(type, opts.title, it.kind, numbering-rule, it.location())
-  let body = if opts.body == none { it.body } else { opts.body }
-  render-callout(type: type, style: style, title: title, color: opts.color, icon: opts.icon, body)
+  render-callout(type: type, style: style, title: title, color: opts.color, icon: opts.icon, opts.body)
 }
 
 #let sys-numbering = numbering
@@ -293,40 +280,39 @@
 /// - numbering (string, function, none): Numbering format to apply to callout blocks automatically.
 /// - body (content): The rest of your document.
 #let callout-style(style: auto, numbering: none, body) = {
-  // Each type gets its own show rule, wrapped from the inside out so that all
-  // seven end up in scope for `body`. Numbering is passed in rather than set on
-  // the figure: a `set figure(numbering: ..)` show-set rule would also apply to
-  // every figure nested inside the callout and strip their caption numbers.
-  //
-  // Figures never break across pages by default; a callout is prose and should.
-  // This has to come from a show rule here: setting it inside `callout` would
-  // make it return styled content, which a `<label>` can no longer reference.
-  // Figures nested in the callout re-apply their own default and stay whole.
-  let styled = callout-types.fold(body, (acc, t) => [
-    #show figure.where(kind: "callout-" + t): set block(breakable: true)
-    #show figure.where(kind: "callout-" + t): it => {
-      render-callout-figure(it, t, forced-style: style, numbering-rule: numbering)
-    }
-    #acc
-  ])
-
   [
+    // One rule for every `callout-*` kind, so custom types are styled too.
+    // Numbering is passed in rather than set on the figure, and breakability is
+    // set inside the replacement: a show-set rule on the figure would also reach
+    // every figure nested in the callout (stripping their caption numbers).
+    // Figures never break across pages by default; a callout is prose and
+    // should. Nested figures re-apply their own default and stay whole.
+    #show figure: it => {
+      if not is-callout-kind(it.kind) { return it }
+      set block(breakable: true)
+      let type = it.kind.slice("callout-".len())
+      render-callout-figure(it, type, forced-style: style, numbering-rule: numbering)
+    }
+
     #show ref: it => {
       let el = it.element
       if el == none or el.func() != figure or not is-callout-kind(el.kind) {
         return it
       }
 
-      let label = callout-ref-title(el.kind)
-      if numbering == none {
-        return link(el.location(), [#label])
+      // `@label[text]` replaces the type's name, as it does for any figure.
+      let label = if it.supplement == auto { callout-ref-title(el.kind) } else { it.supplement }
+      if type(label) == function { label = label(el) }
+      let num = if numbering != none {
+        sys-numbering(numbering, ..counter(figure.where(kind: el.kind)).at(el.location()))
       }
-
-      let nums = counter(figure.where(kind: el.kind)).at(el.location())
-      link(el.location(), [#label #sys-numbering(numbering, ..nums)])
+      let parts = (label, num).filter(x => x != none)
+      // `supplement: none` on an unnumbered callout would leave nothing to show.
+      if parts == () { parts = (callout-ref-title(el.kind),) }
+      link(el.location(), parts.join([~]))
     }
 
-    #styled
+    #body
   ]
 }
 

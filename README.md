@@ -84,7 +84,7 @@ You can also set a numbering rule in the same way, but this will also apply to a
 
 When numbering is enabled, the callout headers will be automatically numbered according to the specified numbering format. For example, if you set `numbering: "1."`, the callouts will be numbered as "Note 1.", "Tip 2.", etc. If you set `numbering: "A."`, they will be numbered as "Note A.", "Tip B.", etc.
 
-Callout blocks are also referenceable! You can give them an id and refer to them using `@` syntax, and they will be numbered according to the numbering rules specified in the callout style. Note that for the time being this only makes sense for numbered callouts. For example:
+Callout blocks are also referenceable! Give one a label and refer to it with `@`. The reference reads "Note 1" when numbering is on and just "Note" when it is off, and links to the callout. With a `callout-style` (or `calloutly`) show rule, `@my-ref[text]` replaces the type's name, as with any figure: `@my-ref[Box]` reads "Box 1". For example:
 
 ```typst
 #show: callout-style.with(numbering: "1")
