@@ -23,6 +23,9 @@
 // the body starting on the next.
 #let _header(icon, title, title-style) = block(sticky: true, text(..title-style)[#icon#h(0.45em)#title])
 
+// Languages Typst sets right-to-left when `text.dir` is `auto`.
+#let _rtl-langs = ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi")
+
 /// Draws the outer frame shared by every callout variant.
 ///
 /// - style (string): "quarto", "github", "edstem", or anything else for "simple".
@@ -53,11 +56,16 @@
   border-width: 1pt,
   tile-fill: auto,
   tile-stroke: none,
-) = {
+) = context {
+  // The accent and the edstem tile sit on the side the text starts from, so
+  // right-to-left text mirrors them.
+  let is-rtl = if text.dir == auto { text.lang in _rtl-langs } else { text.dir == rtl }
+  let (start-side, end-side) = if is-rtl { ("right", "left") } else { ("left", "right") }
+
   if style == "quarto" {
     block(
       width: 100%,
-      stroke: (left: 4pt + accent, rest: border-width + border),
+      stroke: ((start-side): 4pt + accent, rest: border-width + border),
       inset: 0pt,
       radius: 4pt,
       clip: true,
@@ -96,10 +104,10 @@
     block(width: 100%, {
       set align(start)
 
-      pad(left: overhang, block(
+      pad(..((start-side): overhang), block(
         width: 100%,
         fill: body-fill,
-        inset: (left: inset-left, right: 1em, y: inset-y),
+        inset: ((start-side): inset-left, (end-side): 1em, y: inset-y),
         {
           // The ribbon is placed inside the panel, before its text, so it rides
           // on the panel's first page when the panel breaks (placed after it,
@@ -107,20 +115,22 @@
           // child, it paints over the panel's fill, and being placed it never
           // widens the panel or moves the text. Offsets are from the panel's
           // inner (inset) top-left corner back out to the tile's.
-          let dx = -inset-left - overhang
+          let dx = (inset-left + overhang) * if is-rtl { 1 } else { -1 }
+          // The fold's right angle sits against the panel.
+          let (outer, inner) = if is-rtl { (overhang, 0pt) } else { (0pt, overhang) }
           place(
-            top + left,
+            top + start,
             dx: dx,
             dy: drop + tile - inset-y,
             polygon(
               fill: accent.transparentize(75%), // the shaded underside of the fold
-              (0pt, 0pt),
-              (overhang, 0pt),
-              (overhang, fold-height),
+              (outer, 0pt),
+              (inner, 0pt),
+              (inner, fold-height),
             ),
           )
           place(
-            top + left,
+            top + start,
             dx: dx,
             dy: drop - inset-y,
             box(
@@ -142,7 +152,7 @@
   } else if style == "github" {
     block(
       width: 100%,
-      stroke: (left: 3pt + accent),
+      stroke: ((start-side): 3pt + accent),
       fill: body-fill,
       inset: 1em,
       {
@@ -156,7 +166,7 @@
     // "simple", and any style we do not recognise
     block(
       width: 100%,
-      stroke: (left: 0.25em + accent),
+      stroke: ((start-side): 0.25em + accent),
       fill: body-fill,
       inset: (x: 1em, y: 0.8em),
       radius: 4pt,

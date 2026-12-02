@@ -641,6 +641,8 @@
       (fill: p.title, weight: "semibold", size: 1.0em)
     }
 
+    // Code reads left to right whatever the document's direction.
+    set text(dir: ltr)
     shell(
       style,
       p.accent,
