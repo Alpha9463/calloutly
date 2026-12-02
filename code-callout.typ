@@ -584,9 +584,14 @@
       show raw.line: line => {
         // Pull the number back into the gutter, then hand the body the same
         // width it gets in the real cell so the two wrap identically.
+        // Each `h` counts as a space, a break opportunity: a line too wide to
+        // wrap would break there and push its number onto a row of its own,
+        // shifting every number after it. The word joiners forbid those breaks.
         h(-gutter - gap)
+        sym.wj
         _decorative(box(width: gutter, align(right, text(fill: color, str(line.number)))))
         h(gap)
+        sym.wj
         hide(line.body)
       }
       pad(left: gutter + gap, it)
