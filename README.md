@@ -11,7 +11,7 @@ The icons are embedded directly as svgs in the package, removing any external de
 To use the callout package, simply import it at the beginning of your Typst document:
 
 ```typst
-#import "@preview/calloutly:1.2.0" : calloutly, callout-style, callout, note, tip, important, warning, caution, success, error, code-block-style
+#import "@preview/calloutly:1.2.1" : calloutly, callout-style, callout, note, tip, important, warning, caution, success, error, code-block-style
 ```
 
 Then you can create callouts like this:

@@ -1,6 +1,6 @@
 [package]
 name = "calloutly"
-version = "1.2.0"
+version = "1.2.1"
 entrypoint = "callout.typ"
 compiler = "0.13.0"
 authors = ["Alex Anderson"]
