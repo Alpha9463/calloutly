@@ -2,7 +2,7 @@
 name = "calloutly"
 version = "1.2.0"
 entrypoint = "callout.typ"
-compiler = "0.12.0"
+compiler = "0.13.0"
 authors = ["Alex Anderson"]
 license = "MIT"
 description = "Create customizable Markdown-style Callouts"
