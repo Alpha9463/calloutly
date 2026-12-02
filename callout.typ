@@ -212,6 +212,9 @@
 ) = {
   figure(
     kind: "callout-" + type,
+    // Set on the figure itself rather than by a show-set rule, so the counter
+    // always steps and nothing leaks into figures nested in the body.
+    numbering: "1",
     supplement: metadata((
       style: style,
       title: title,
@@ -273,10 +276,10 @@
   [#prefix: #title]
 }
 
-#let render-callout-figure(it, type, forced-style: auto) = {
+#let render-callout-figure(it, type, forced-style: auto, numbering-rule: none) = {
   let opts = resolve-callout-options(it.supplement)
   let style = resolve-render-style(opts.style, forced-style)
-  let title = callout-header(type, opts.title, it.kind, it.numbering, it.location())
+  let title = callout-header(type, opts.title, it.kind, numbering-rule, it.location())
   let body = if opts.body == none { it.body } else { opts.body }
   render-callout(type: type, style: style, title: title, color: opts.color, icon: opts.icon, body)
 }
@@ -290,12 +293,13 @@
 /// - numbering (string, function, none): Numbering format to apply to callout blocks automatically.
 /// - body (content): The rest of your document.
 #let callout-style(style: auto, numbering: none, body) = {
-  // Each type gets its own show rules, wrapped from the inside out so that all
-  // five end up in scope for `body`.
+  // Each type gets its own show rule, wrapped from the inside out so that all
+  // seven end up in scope for `body`. Numbering is passed in rather than set on
+  // the figure: a `set figure(numbering: ..)` show-set rule would also apply to
+  // every figure nested inside the callout and strip their caption numbers.
   let styled = callout-types.fold(body, (acc, t) => [
-    #show figure.where(kind: "callout-" + t): set figure(numbering: numbering)
     #show figure.where(kind: "callout-" + t): it => {
-      render-callout-figure(it, t, forced-style: style)
+      render-callout-figure(it, t, forced-style: style, numbering-rule: numbering)
     }
     #acc
   ])
@@ -308,12 +312,12 @@
       }
 
       let label = callout-ref-title(el.kind)
-      if el.numbering == none {
+      if numbering == none {
         return link(el.location(), [#label])
       }
 
       let nums = counter(figure.where(kind: el.kind)).at(el.location())
-      link(el.location(), [#label #sys-numbering(el.numbering, ..nums)])
+      link(el.location(), [#label #sys-numbering(numbering, ..nums)])
     }
 
     #styled
