@@ -43,7 +43,7 @@ There are 4 styles for the callout blocks: "simple", "quarto", "github" and "eds
 - **simple** -- an accent bar down the left, title above the body.
 - **quarto** -- a rounded, outlined box with a tinted header strip.
 - **github** -- GitHub's alert palette, with a thick accent bar.
-- **edstem** -- EdStem's alert pallette, with a ribbon header and a tiled background.
+- **edstem** -- EdStem's alert palette, with the icon on a tile hanging off a tinted panel.
 
 Callouts render on their own, so `#note[...]` looks right in a document with no show rule at all -- import the package and start typing. The show rules below are only needed to force one style across the whole document, to switch numbering on, to style code blocks, or to let long callouts break across pages (without a show rule a callout is kept on one page, like a figure).
 
@@ -57,8 +57,7 @@ The quickest setup is `calloutly`, which turns on callout styling and code-block
 
 Note this is simply a wrapper for `callout-style` and `code-block-style`; use them individually if you want to fine-tune the settings.
 
-> [!NOTE]
-> To show code blocks, you must apply the show rule.
+To show code blocks, you must apply the show rule.
 
 To set the style for all callouts in the document, you can use the `callout-style` with a show rule at the beginning of your document:
 
@@ -73,6 +72,8 @@ The show rule sets the *default* style for callouts in its scope. This can be in
 #note[This one is quarto.]
 #note(style: "edstem")[This one stays edstem.]
 ```
+
+Each callout is a `figure` under the hood (that is what makes it numbered and referenceable). If your template restyles figures with a `show figure: it => ...` rule, limit it to real figures, e.g. `show figure.where(kind: image): ...`, or it will also wrap callouts that are not under a `callout-style` show rule.
 
 The order of precedence is: the style on the block, then the style on the nearest `callout-style` show rule, then the package default (`"simple"`). Raw code fences are the exception -- there is nowhere to hang an argument on a ``` fence, so code blocks always take whatever `code-block-style` sets.
 
@@ -111,7 +112,7 @@ When enabled, standard code blocks will be seamlessly transformed with the corre
 
 ### Copying the code
 
-Because the gutter is its own grid cell, the numbers are written into the PDF as one contiguous run *before* the code, instead of being interleaved line by line. This means that you can now select/highlight the code without accidentally selecting the line numbers, which is a common annoyance in other PDF viewers. 
+Because the gutter is its own grid cell, the numbers are written into the PDF as one contiguous run *before* the code, instead of being interleaved line by line. This means that you can now select/highlight the code without accidentally selecting the line numbers, which is a common annoyance in other PDF viewers.
 
 ## Planned Features
 
