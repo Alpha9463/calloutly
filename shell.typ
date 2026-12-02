@@ -18,7 +18,9 @@
 )
 
 // Icon and title as a single run, for the styles that put them on one line.
-#let _header(icon, title, title-style) = text(..title-style)[#icon#h(0.45em)#title]
+// Sticky, so a page break never strands the title at the foot of a page with
+// the body starting on the next.
+#let _header(icon, title, title-style) = block(sticky: true, text(..title-style)[#icon#h(0.45em)#title])
 
 /// Draws the outer frame shared by every callout variant.
 ///
@@ -61,6 +63,7 @@
           inset: (x: 1em, y: 0.5em),
           fill: header-fill,
           stroke: header-stroke,
+          sticky: true,
           _header(icon, title, title-style),
         )
         block(
@@ -82,6 +85,8 @@
     let overhang = 1.05em
     let fold-height = 0.5em
     let drop = 0.35em
+    let inset-left = 1.4em
+    let inset-y = 0.85em
 
     block(width: 100%, {
       set align(start)
@@ -89,33 +94,39 @@
       pad(left: overhang, block(
         width: 100%,
         fill: body-fill,
-        inset: (left: 1.4em, right: 1em, y: 0.85em),
+        inset: (left: inset-left, right: 1em, y: inset-y),
         {
+          // The ribbon is placed inside the panel, before its text, so it rides
+          // on the panel's first page when the panel breaks (placed after it,
+          // it would land on the page where the panel ends). Being the panel's
+          // child, it paints over the panel's fill, and being placed it never
+          // widens the panel or moves the text. Offsets are from the panel's
+          // inner (inset) top-left corner back out to the tile's.
+          let dx = -inset-left - overhang
+          place(
+            top + left,
+            dx: dx,
+            dy: drop + tile - inset-y,
+            polygon(
+              fill: accent.transparentize(75%), // the shaded underside of the fold
+              (0pt, 0pt),
+              (overhang, 0pt),
+              (overhang, fold-height),
+            ),
+          )
+          place(
+            top + left,
+            dx: dx,
+            dy: drop - inset-y,
+            box(width: tile, height: tile, fill: accent, align(center + horizon, icon)),
+          )
           if title != none {
-            text(..title-style, title)
+            block(sticky: true, text(..title-style, title))
             v(0.4em, weak: true)
           }
           body
         },
       ))
-
-      // Placed after the panel so the ribbon sits on top of it rather than
-      // being painted over, and so it never widens the panel or moves the text.
-      place(
-        top + left,
-        dy: drop + tile,
-        polygon(
-          fill: accent.transparentize(75%), // the shaded underside of the fold
-          (0pt, 0pt),
-          (overhang, 0pt),
-          (overhang, fold-height),
-        ),
-      )
-      place(
-        top + left,
-        dy: drop,
-        box(width: tile, height: tile, fill: accent, align(center + horizon, icon)),
-      )
     })
   } else if style == "github" {
     block(

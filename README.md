@@ -45,7 +45,7 @@ There are 4 styles for the callout blocks: "simple", "quarto", "github" and "eds
 - **github** -- GitHub's alert palette, with a thick accent bar.
 - **edstem** -- EdStem's alert pallette, with a ribbon header and a tiled background.
 
-Callouts render on their own, so `#note[...]` looks right in a document with no show rule at all -- import the package and start typing. The show rules below are only needed to force one style across the whole document, to switch numbering on, or to style code blocks.
+Callouts render on their own, so `#note[...]` looks right in a document with no show rule at all -- import the package and start typing. The show rules below are only needed to force one style across the whole document, to switch numbering on, to style code blocks, or to let long callouts break across pages (without a show rule a callout is kept on one page, like a figure).
 
 ## Show Rules
 

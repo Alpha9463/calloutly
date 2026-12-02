@@ -297,7 +297,13 @@
   // seven end up in scope for `body`. Numbering is passed in rather than set on
   // the figure: a `set figure(numbering: ..)` show-set rule would also apply to
   // every figure nested inside the callout and strip their caption numbers.
+  //
+  // Figures never break across pages by default; a callout is prose and should.
+  // This has to come from a show rule here: setting it inside `callout` would
+  // make it return styled content, which a `<label>` can no longer reference.
+  // Figures nested in the callout re-apply their own default and stay whole.
   let styled = callout-types.fold(body, (acc, t) => [
+    #show figure.where(kind: "callout-" + t): set block(breakable: true)
     #show figure.where(kind: "callout-" + t): it => {
       render-callout-figure(it, t, forced-style: style, numbering-rule: numbering)
     }
