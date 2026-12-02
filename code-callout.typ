@@ -596,7 +596,16 @@
         sym.wj
         hide(line.body)
       }
-      pad(left: gutter + gap, it)
+      // The copy must start each line at the gutter. Code moved by
+      // `set raw(align: ..)` is copied as a fresh left-aligned block; the label
+      // stops `code-block-style` from framing that copy too, and the size rule
+      // stops raw's relative font size (0.8em) applying a second time.
+      let copy = if it.align == start { it } else {
+        let size = text.size
+        show raw: set text(size: size)
+        [#raw(it.text, block: true, lang: it.lang, tab-size: it.tab-size, align: start)<calloutly-numbers-copy>]
+      }
+      pad(left: gutter + gap, copy)
     }
 
     grid(
@@ -618,6 +627,7 @@
 /// - body (content): The rest of your document.
 #let code-block-style(style: "simple", line-numbers: false, body) = [
   #show raw.where(block: true): it => {
+    if it.at("label", default: none) == <calloutly-numbers-copy> { return it }
     let p = _code-palette
     let lang = if it.lang != none { it.lang } else { "default" }
     let title = if it.lang != none { _lang-title(it.lang) } else { "Code" }
