@@ -82,7 +82,7 @@ You can also set a numbering rule in the same way, but this will also apply to a
 #show: callout-style.with(numbering: "1")
 ```
 
-When numbering is enabled, the callout headers will be automatically numbered according to the specified numbering format. For example, if you set `numbering: "1."`, the callouts will be numbered as "Note 1.", "Tip 2.", etc. If you set `numbering: "A."`, they will be numbered as "Note A.", "Tip B.", etc.
+When numbering is enabled, the callout headers will be automatically numbered according to the specified numbering format. Each type is counted on its own, so with `numbering: "1"` a document reads "Note 1", "Tip 1", "Note 2", etc. With `numbering: "A"` it reads "Note A", "Tip A", "Note B". A custom title follows the number: `#note(title: "Setup")[...]` becomes "Note 1: Setup".
 
 Callout blocks are also referenceable! Give one a label and refer to it with `@`. The reference reads "Note 1" when numbering is on and just "Note" when it is off, and links to the callout. With a `callout-style` (or `calloutly`) show rule, `@my-ref[text]` replaces the type's name, as with any figure: `@my-ref[Box]` reads "Box 1". For example:
 

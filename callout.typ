@@ -118,11 +118,12 @@
 #let edstem-glyphs = (note: "i", important: "!")
 
 #let get-edstem-icon(type) = {
-  if type in edstem-glyphs {
-    return text(fill: white, weight: "bold", size: 1.4em, baseline: 0pt, edstem-glyphs.at(type))
+  if type in edstem-icons {
+    let mark = edstem-icons.at(type)
+    return svg-icon(mark.svg.text, white, baseline: 0pt, size: mark.size)
   }
-  let mark = edstem-icons.at(type, default: edstem-icons.warning)
-  svg-icon(mark.svg.text, white, baseline: 0pt, size: mark.size)
+  // Custom types fall back to the note mark, as they do in the other styles.
+  text(fill: white, weight: "bold", size: 1.4em, baseline: 0pt, edstem-glyphs.at(type, default: "i"))
 }
 
 #let get-icon(style, type, color, baseline: 0.15em) = {
@@ -258,10 +259,12 @@
   if numbering-rule == none { return title }
 
   let nums = counter(figure.where(kind: kind)).at(loc)
-  let prefix = [#resolve-title(type, auto) #numbering(numbering-rule, ..nums)]
-  if title == auto or title == none { return prefix }
+  let num = numbering(numbering-rule, ..nums)
+  if title == auto or title == none { return [#resolve-title(type, auto) #num] }
 
-  [#prefix: #title]
+  // "Note 1.: Setup" reads badly; the colon replaces the pattern's own full stop.
+  if std.type(num) == str { num = num.trim(regex("[.:]"), at: end) }
+  [#resolve-title(type, auto) #num: #title]
 }
 
 #let render-callout-figure(it, type, forced-style: auto, numbering-rule: none) = {
